@@ -89,7 +89,8 @@ class RokuSTB(STB):
                     try:
                         for repeat in range(int(value)):
                             getattr(self.device, cmd)()
-                            self.sleep(delay)
+                            if cmd != "reverse" and cmd != "forward":
+                                self.sleep(delay)
 
                         if cmd == 'home':
                             getattr(self.device, 'left')()
@@ -210,7 +211,7 @@ class RokuSTB(STB):
     @register_handler('epilogue', 'amazon')
     def amazon_epilogue(self):
         # Even if the down/left results in a skip (something), it immediatly changes to a go to beginning.
-        return ('select play play wait 2 down wait 0.25 left select wait 0.25 select wait 0.25 play wait 0.5')
+        return ('select play play wait 2 down wait 0.25 left select wait 0.25 select wait 0.25 play')
 
     @register_handler('prologue', 'paramount')
     def paramount_prologue(self):
@@ -219,7 +220,7 @@ class RokuSTB(STB):
     @register_handler('epilogue', 'paramount')
     def paramount_epilogue(self):
         # First line may trigger "skip". Second line goes back to the beginning.
-        return ('up 2 select wait 0.75')
+        return ('up 2 select wait 4 up 2 select wait 4 up 2 select wait 0.1 play wait 0.1 down')
 
     @register_handler('prologue', 'disney')
     def disney_prologue(self):
@@ -228,6 +229,14 @@ class RokuSTB(STB):
     @register_handler('epilogue', 'disney')
     def disney_epilogue(self):
         return 'down 2 wait 1 left wait 1 select wait 0.75'
+
+    @register_handler('prologue', 'yttv')
+    def yttv_prologue(self):
+        return 'wait 60'
+
+    @register_handler('epilogue', 'yttv')
+    def yttv_epilogue(self):
+        return ('reverse 200 wait 2 select wait 1 play')
 
     def Prologue(self, service, args = None):
         prologue = self.prologue_handlers.get(service)
@@ -398,6 +407,20 @@ class RokuSTB(STB):
             nav_keys = 'wait 10'
 
         return {'app'  : "Paramount Plus",
+                'type' : link_type,
+                'id'   : show_id,
+                'keys' : nav_keys}
+
+    @register_handler('link', 'atv')
+    @register_handler('link', 'https://tv.apple.com')
+    def appletv_link(self, link, content_type):
+        self.Home()
+
+        show_id = self.parse_link_id(None, link)
+        link_type = content_type if len(content_type) > 0 else 'episode'
+        nav_keys = 'wait 10'
+
+        return {'app'  : "Apple TV",
                 'type' : link_type,
                 'id'   : show_id,
                 'keys' : nav_keys}
